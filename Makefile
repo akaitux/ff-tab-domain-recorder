@@ -1,4 +1,4 @@
-XPI := dist/domain-watch.xpi
+XPI := dist/tab-domain-recorder.xpi
 EXTENSION_FILES := manifest.json background.js popup.html popup.js popup.css \
                    icons/icon.svg vendor/tldts.umd.min.js vendor/TLDTS-LICENSE LICENSE
 

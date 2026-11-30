@@ -81,7 +81,7 @@ function queueStorageWrite(task) {
     .then(task);
 
   storageWriteQueue = operation.catch(error => {
-    console.error("Domain Watch storage error:", error);
+    console.error("Tab Domain Recorder storage error:", error);
   });
 
   return operation;
@@ -91,7 +91,7 @@ function queueTabMutation(tabId, task) {
   const previous = tabMutationQueues.get(tabId) || Promise.resolve();
   const operation = previous
     .catch(error => {
-      console.error(`Domain Watch tab ${tabId} update error:`, error);
+      console.error(`Tab Domain Recorder tab ${tabId} update error:`, error);
     })
     .then(task);
 
@@ -154,7 +154,7 @@ function schedulePersist(tabId) {
     tabId,
     window.setTimeout(() => {
       persistTab(tabId).catch(error => {
-        console.error(`Domain Watch could not save tab ${tabId}:`, error);
+        console.error(`Tab Domain Recorder could not save tab ${tabId}:`, error);
       });
     }, WRITE_DEBOUNCE_MS)
   );
@@ -211,7 +211,7 @@ browser.alarms.onAlarm.addListener(({ name }) => {
   return queueTabMutation(tabId, async () => {
     await stopExpiredRecording(await readTab(tabId));
   }).catch(error => {
-    console.error(`Domain Watch could not stop tab ${tabId} automatically:`, error);
+    console.error(`Tab Domain Recorder could not stop tab ${tabId} automatically:`, error);
   });
 });
 
@@ -268,7 +268,7 @@ function recordRequest(details) {
     schedulePersist(details.tabId);
     updateBadge(data);
   }).catch(error => {
-    console.error("Domain Watch could not record a request:", error);
+    console.error("Tab Domain Recorder could not record a request:", error);
   });
 }
 
@@ -285,7 +285,7 @@ browser.tabs.onRemoved.addListener(tabId => {
       tabStorage.remove(storageKey(tabId))
     );
   }).catch(error => {
-    console.error(`Domain Watch could not remove tab ${tabId}:`, error);
+    console.error(`Tab Domain Recorder could not remove tab ${tabId}:`, error);
   });
 });
 

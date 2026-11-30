@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
-  "name": "Domain Watch",
-  "version": "0.1.0",
+  "name": "Tab Domain Recorder",
+  "version": "0.1.1",
   "description": "Record the domains requested by a Firefox tab for up to five minutes.",
   "permissions": [
     "storage",
@@ -19,7 +19,7 @@
   "browser_action": {
     "default_icon": "icons/icon.svg",
     "default_popup": "popup.html",
-    "default_title": "Domain Watch"
+    "default_title": "Tab Domain Recorder"
   },
   "icons": {
     "32": "icons/icon.svg",
@@ -29,7 +29,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "page-domains@firefox-page-domains",
+      "id": "tab-domain-recorder@akaitux.github.io",
       "strict_min_version": "142.0",
       "data_collection_permissions": {
         "required": [

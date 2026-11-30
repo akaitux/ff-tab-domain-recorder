@@ -174,7 +174,7 @@ async function refresh() {
     renderRecordingState();
     render();
   } catch (error) {
-    console.error("Domain Watch could not refresh the popup:", error);
+    console.error("Tab Domain Recorder could not refresh the popup:", error);
     showError("Could not read this tab. Reopen the popup to retry.");
   } finally {
     state.refreshInFlight = false;
@@ -235,7 +235,7 @@ function copyNames(button, names) {
   copyText(names.join("\n"))
     .then(() => setButtonFeedback(button, "Copied"))
     .catch(error => {
-      console.error("Domain Watch could not copy the list:", error);
+      console.error("Tab Domain Recorder could not copy the list:", error);
       setButtonFeedback(button, "Copy failed");
     });
 }
@@ -275,7 +275,7 @@ async function updateRecording(type) {
     renderRecordingState();
     render();
   } catch (error) {
-    console.error("Domain Watch could not change recording state:", error);
+    console.error("Tab Domain Recorder could not change recording state:", error);
     showError("Could not change recording state.");
   } finally {
     state.recordingActionPending = false;
@@ -321,7 +321,7 @@ elements.export.addEventListener("click", () => {
   const link = document.createElement("a");
   const timestamp = new Date().toISOString().replaceAll(":", "-");
   link.href = url;
-  link.download = `domain-watch-${state.mode}-${timestamp}.csv`;
+  link.download = `tab-domain-recorder-${state.mode}-${timestamp}.csv`;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
@@ -346,7 +346,7 @@ elements.clear.addEventListener("click", () => {
     await refresh();
     window.setInterval(refresh, 1000);
   } catch (error) {
-    console.error("Domain Watch could not initialize the popup:", error);
-    showError("Could not initialize Domain Watch.");
+    console.error("Tab Domain Recorder could not initialize the popup:", error);
+    showError("Could not initialize Tab Domain Recorder.");
   }
 })();
