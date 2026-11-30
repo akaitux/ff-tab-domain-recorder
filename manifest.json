@@ -1,0 +1,44 @@
+{
+  "manifest_version": 2,
+  "name": "Domain Watch",
+  "version": "0.1.0",
+  "description": "Record the domains requested by a Firefox tab for up to five minutes.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "webRequest",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "vendor/tldts.umd.min.js",
+      "background.js"
+    ],
+    "persistent": false
+  },
+  "browser_action": {
+    "default_icon": "icons/icon.svg",
+    "default_popup": "popup.html",
+    "default_title": "Domain Watch"
+  },
+  "icons": {
+    "32": "icons/icon.svg",
+    "48": "icons/icon.svg",
+    "64": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "page-domains@firefox-page-domains",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  }
+}

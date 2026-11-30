@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Domain Watch</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <header class="topbar">
+        <div class="brand">
+          <img src="icons/icon.svg" width="32" height="32" alt="">
+          <div>
+            <h1>Domain Watch</h1>
+            <p id="page-label">Reading this tab…</p>
+          </div>
+        </div>
+        <div class="monitor">
+          <span id="monitor-status" class="live paused"><i></i><span>Idle</span></span>
+          <button id="monitor-toggle" type="button" aria-pressed="false">Start</button>
+        </div>
+      </header>
+
+      <section class="summary" aria-label="Summary">
+        <div>
+          <strong id="domain-count">0</strong>
+          <span>Domains</span>
+        </div>
+        <div>
+          <strong id="host-count">0</strong>
+          <span>Hosts</span>
+        </div>
+        <div>
+          <strong id="request-count">0</strong>
+          <span>Requests</span>
+        </div>
+      </section>
+
+      <section class="controls">
+        <label class="search">
+          <span aria-hidden="true">⌕</span>
+          <input id="filter" type="search" placeholder="Filter results" autocomplete="off">
+        </label>
+
+        <div class="segmented" role="group" aria-label="Display mode">
+          <button class="mode active" data-mode="domains" type="button" aria-pressed="true">Domains</button>
+          <button class="mode" data-mode="hosts" type="button" aria-pressed="false">Hosts</button>
+        </div>
+      </section>
+
+      <div class="list-heading">
+        <span id="result-label">Domains contacted</span>
+        <span>Requests</span>
+      </div>
+
+      <section id="results" class="results" aria-live="polite"></section>
+
+      <footer>
+        <div class="footer-actions">
+          <button id="copy-hosts" type="button">Copy hosts</button>
+          <button id="copy-domains" type="button">Copy domains</button>
+          <button id="export" type="button" title="Export visible results as CSV" aria-label="Export visible results as CSV">Export</button>
+          <button id="clear" class="danger" type="button">Clear</button>
+        </div>
+      </footer>
+    </main>
+
+    <template id="row-template">
+      <article class="row">
+        <div class="identity">
+          <span class="marker"></span>
+          <div>
+            <strong class="name"></strong>
+            <small class="types"></small>
+          </div>
+        </div>
+        <button class="copy-row" type="button">Copy</button>
+        <span class="count"></span>
+      </article>
+    </template>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
