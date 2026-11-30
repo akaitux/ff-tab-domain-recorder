@@ -1,6 +1,6 @@
 # Tab Domain Recorder
 
-Firefox extension based on [Domain Watch 1.2.5 by Omid Korat](https://addons.mozilla.org/firefox/addon/domain-watch-list/), listed under the MIT license. The bundled domain parser is tldts 7.4.9. Its license is in [vendor/TLDTS-LICENSE](vendor/TLDTS-LICENSE).
+Firefox extension based on [Domain Watch 1.2.5 by Omid Korat](https://addons.mozilla.org/firefox/addon/domain-watch-list/). Tab Domain Recorder is distributed under the [MIT License](LICENSE). The bundled domain parser is tldts 7.4.9. Its license is in [vendor/TLDTS-LICENSE](vendor/TLDTS-LICENSE).
 
 ## Build locally
 
