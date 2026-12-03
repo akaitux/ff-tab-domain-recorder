@@ -18,9 +18,9 @@ const elements = {
   monitorToggle: document.querySelector("#monitor-toggle"),
   filter: document.querySelector("#filter"),
   resultLabel: document.querySelector("#result-label"),
+  networkNote: document.querySelector("#network-note"),
+  copyList: document.querySelector("#copy-list"),
   results: document.querySelector("#results"),
-  copyHosts: document.querySelector("#copy-hosts"),
-  copyDomains: document.querySelector("#copy-domains"),
   export: document.querySelector("#export"),
   clear: document.querySelector("#clear"),
   rowTemplate: document.querySelector("#row-template")
@@ -57,20 +57,21 @@ function matchingRows(rows) {
   const query = state.query.trim().toLowerCase();
 
   return rows
-    .filter(row => !query || row.name.includes(query))
+    .filter(row => !query || row.name.includes(query) || row.hosts?.some(host => host.includes(query)) || row.addresses?.some(ip => ip.includes(query)))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
 function visibleRows() {
-  return matchingRows(state.mode === "domains" ? domainRows() : hostRows());
+  const rows = state.mode === "domains" ? domainRows()
+    : state.mode === "hosts" ? hostRows()
+      : networkRows(state.data, state.mode === "subnets");
+  return matchingRows(rows);
 }
 
 function setControlsEnabled(rows) {
   const hasRequests = (state.data?.totalRequests || 0) > 0;
-  const query = state.query.trim().toLowerCase();
-  elements.copyHosts.disabled = !hostRows().some(row => row.name.includes(query));
-  elements.copyDomains.disabled = !domainRows().some(row => row.name.includes(query));
   elements.export.disabled = rows.length === 0;
+  elements.copyList.disabled = rows.length === 0;
   elements.clear.disabled = !hasRequests || isRecording() || state.recordingActionPending;
 }
 
@@ -88,8 +89,15 @@ function render() {
     state.data?.pageUrl || "No recording for this tab";
   elements.pageLabel.title = state.data?.pageUrl || "";
 
-  elements.resultLabel.textContent =
-    state.mode === "domains" ? "Domains contacted" : "Exact hosts contacted";
+  const network = state.mode === "ips" || state.mode === "subnets";
+  elements.resultLabel.textContent = {
+    domains: "Domains contacted", hosts: "Exact hosts contacted",
+    ips: "Observed server IPs", subnets: "Observed IPv4 /24 groups"
+  }[state.mode];
+  elements.networkNote.hidden = !network;
+  elements.networkNote.textContent = state.mode === "subnets"
+    ? "IPv4 only. Groups contain observed IPs; other addresses in each /24 were not checked."
+    : "IPs reported by Firefox responses, not all DNS records. Proxied or missing IPs are omitted.";
 
   setControlsEnabled(rows);
   elements.results.replaceChildren();
@@ -101,7 +109,7 @@ function render() {
       ? "No matching entries."
       : state.data?.startedAt == null
         ? "Start recording to collect requests from this tab."
-        : "No requests recorded.";
+        : network ? "No server IPs observed. Reload while recording; cached or proxied requests may have no IP." : "No requests recorded.";
     elements.results.append(empty);
     return;
   }
@@ -112,7 +120,12 @@ function render() {
     const node = elements.rowTemplate.content.firstElementChild.cloneNode(true);
     node.classList.toggle("first-party", row.firstParty);
     node.querySelector(".name").textContent = row.name;
-    node.querySelector(".types").textContent = summarizeTypes(row.types);
+    const description = row.hosts
+      ? `${row.addresses.length} IP(s) · ${row.hosts.join(", ")}`
+      : summarizeTypes(row.types);
+    node.querySelector(".types").textContent = description;
+    node.querySelector(".types").title = row.hosts
+      ? `${row.hosts.join(", ")} · ${row.addresses.join(", ")}` : description;
     node.querySelector(".count").textContent = row.count.toLocaleString();
     const copyButton = node.querySelector(".copy-row");
     copyButton.setAttribute("aria-label", `Copy ${row.name}`);
@@ -288,22 +301,20 @@ elements.monitorToggle.addEventListener("click", () => {
   updateRecording(isRecording() ? "stopRecording" : "startRecording");
 });
 
-elements.copyHosts.addEventListener("click", () => {
-  copyNames(elements.copyHosts, matchingRows(hostRows()).map(row => row.name));
-});
-
-elements.copyDomains.addEventListener("click", () => {
-  copyNames(elements.copyDomains, matchingRows(domainRows()).map(row => row.name));
+elements.copyList.addEventListener("click", () => {
+  copyNames(elements.copyList, visibleRows().map(row => row.name));
 });
 
 elements.export.addEventListener("click", () => {
   const lines = [
-    ["name", "requests", "resource_types", "first_party"],
+    ["name", "requests", "resource_types", "first_party", "hosts", "observed_ips"],
     ...visibleRows().map(row => [
       row.name,
       row.count,
       summarizeTypes(row.types),
-      row.firstParty ? "yes" : "no"
+      row.firstParty ? "yes" : "no",
+      row.hosts?.join(" ") || "",
+      row.addresses?.join(" ") || ""
     ])
   ];
 

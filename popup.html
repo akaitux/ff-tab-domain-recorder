@@ -46,9 +46,12 @@
         <div class="segmented" role="group" aria-label="Display mode">
           <button class="mode active" data-mode="domains" type="button" aria-pressed="true">Domains</button>
           <button class="mode" data-mode="hosts" type="button" aria-pressed="false">Hosts</button>
+          <button class="mode" data-mode="ips" type="button" aria-pressed="false">IPs</button>
+          <button class="mode" data-mode="subnets" type="button" aria-pressed="false">/24</button>
         </div>
       </section>
 
+      <p id="network-note" class="network-note" hidden></p>
       <div class="list-heading">
         <span id="result-label">Domains contacted</span>
         <span>Requests</span>
@@ -58,8 +61,7 @@
 
       <footer>
         <div class="footer-actions">
-          <button id="copy-hosts" type="button">Copy hosts</button>
-          <button id="copy-domains" type="button">Copy domains</button>
+          <button id="copy-list" type="button">Copy list</button>
           <button id="export" type="button" title="Export visible results as CSV" aria-label="Export visible results as CSV">Export</button>
           <button id="clear" class="danger" type="button">Clear</button>
         </div>
@@ -80,6 +82,7 @@
       </article>
     </template>
 
+    <script src="network.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

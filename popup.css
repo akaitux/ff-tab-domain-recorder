@@ -31,10 +31,12 @@ input {
 }
 
 main {
-  display: grid;
-  grid-template-rows: auto auto auto auto minmax(180px, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   height: 520px;
 }
+
+main > * { flex-shrink: 0; }
 
 .topbar {
   display: flex;
@@ -128,7 +130,7 @@ h1 {
 .summary {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  margin: 0 18px 14px;
+  margin: 0 18px 10px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -139,7 +141,7 @@ h1 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px 6px;
+  padding: 5px 6px;
 }
 
 .summary div + div {
@@ -147,7 +149,7 @@ h1 {
 }
 
 .summary strong {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .summary span {
@@ -159,6 +161,7 @@ h1 {
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 0 18px 12px;
 }
@@ -169,6 +172,7 @@ h1 {
   align-items: center;
   gap: 6px;
   min-width: 0;
+  flex-basis: 100%;
   padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: 9px;
@@ -192,10 +196,20 @@ h1 {
 
 .segmented {
   display: flex;
+  width: 100%;
   padding: 2px;
   border-radius: 9px;
   background: var(--surface-muted);
 }
+
+[hidden] { display: none !important; }
+
+.network-note {
+  margin: 0 18px 8px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
 
 button {
   border: 0;
@@ -211,6 +225,7 @@ button:disabled {
 }
 
 .mode {
+  flex: 1;
   padding: 6px 9px;
   color: var(--muted);
   font-size: 11px;
@@ -234,6 +249,8 @@ button:disabled {
 }
 
 .results {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   border-block: 1px solid var(--border);
   background: var(--surface);
@@ -340,8 +357,14 @@ footer {
 
 .footer-actions {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
+}
+
+#copy-list {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 60%;
 }
 
 footer button {
@@ -402,7 +425,6 @@ footer .danger {
 
   main {
     height: 100dvh;
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
   }
 
   .topbar {

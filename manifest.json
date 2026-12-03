@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Tab Domain Recorder",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Record the domains requested by a Firefox tab for up to five minutes.",
   "permissions": [
     "storage",
@@ -12,6 +12,7 @@
   "background": {
     "scripts": [
       "vendor/tldts.umd.min.js",
+      "network.js",
       "background.js"
     ],
     "persistent": false

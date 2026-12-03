@@ -12,6 +12,7 @@ const tabCache = new Map();
 const tabMutationQueues = new Map();
 const persistTimers = new Map();
 const dirtyTabs = new Set();
+const pendingRequests = new Map();
 
 let storageWriteQueue = Promise.resolve();
 function storageKey(tabId) {
@@ -198,6 +199,7 @@ async function stopExpiredRecording(data) {
   if (Date.now() < deadline) return data;
 
   const stopped = { ...data, stoppedAt: deadline };
+  forgetRequests(data.tabId);
   await saveRecordingState(stopped);
   await browser.alarms.clear(STOP_ALARM_PREFIX + data.tabId);
   return stopped;
@@ -262,6 +264,12 @@ function recordRequest(details) {
     hostRecord.types[details.type] =
       (hostRecord.types[details.type] || 0) + 1;
 
+    if (details.requestId) {
+      pendingRequests.set(details.requestId, {
+        tabId: details.tabId, url: details.url, startedAt: data.startedAt
+      });
+    }
+
     domainRecord.hosts[target.host] = hostRecord;
     data.domains[target.domain] = domainRecord;
     data.totalRequests += 1;
@@ -275,8 +283,51 @@ function recordRequest(details) {
 // Firefox can wake the background page and restore a recording from session storage.
 browser.webRequest.onBeforeRequest.addListener(recordRequest, { urls: ["<all_urls>"] });
 
+function recordResponse(details) {
+  if (details.tabId < 0) return;
+  return queueTabMutation(details.tabId, async () => {
+    const pending = pendingRequests.get(details.requestId);
+    pendingRequests.delete(details.requestId);
+    if (!pending || pending.tabId !== details.tabId || pending.url !== details.url) return;
+    const data = await readTab(details.tabId);
+    const timestamp = details.timeStamp ?? Date.now();
+    if (!isRecording(data) || pending.startedAt !== data.startedAt ||
+        timestamp < data.startedAt || timestamp >= data.startedAt + RECORDING_LIMIT_MS) return;
+    // A proxy endpoint must not be presented as the destination domain's IP.
+    if (details.proxyInfo && details.proxyInfo.type !== "direct") return;
+    const ip = normalizeIP(details.ip);
+    if (!ip) return;
+    const target = parseTarget(details.url);
+    const host = target && data.domains[target.domain]?.hosts[target.host];
+    if (!host) return;
+    host.ips ??= Object.create(null);
+    host.ips[ip] = (host.ips[ip] || 0) + 1;
+    schedulePersist(details.tabId);
+  }).catch(error => {
+    console.error("Tab Domain Recorder could not record an IP:", error);
+  });
+}
+
+browser.webRequest.onResponseStarted.addListener(recordResponse, { urls: ["<all_urls>"] });
+browser.webRequest.onBeforeRedirect.addListener(recordResponse, { urls: ["<all_urls>"] });
+
+function forgetRequests(tabId) {
+  for (const [id, request] of pendingRequests) {
+    if (request.tabId === tabId) pendingRequests.delete(id);
+  }
+}
+
+function finishRequest(details) {
+  if (details.tabId < 0) return;
+  return queueTabMutation(details.tabId, () => { pendingRequests.delete(details.requestId); });
+}
+
+browser.webRequest.onCompleted.addListener(finishRequest, { urls: ["<all_urls>"] });
+browser.webRequest.onErrorOccurred.addListener(finishRequest, { urls: ["<all_urls>"] });
+
 browser.tabs.onRemoved.addListener(tabId => {
   queueTabMutation(tabId, async () => {
+    forgetRequests(tabId);
     cancelScheduledPersist(tabId);
     dirtyTabs.delete(tabId);
     tabCache.delete(tabId);
@@ -313,6 +364,7 @@ browser.runtime.onMessage.addListener(message => {
     }
 
     if (data !== existing) {
+      forgetRequests(tabId);
       await saveRecordingState(data);
       if (isRecording(data)) {
         await browser.alarms.create(STOP_ALARM_PREFIX + tabId, {

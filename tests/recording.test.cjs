@@ -5,12 +5,16 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
-const scripts = ["vendor/tldts.umd.min.js", "background.js"].map(file =>
+const scripts = ["vendor/tldts.umd.min.js", "network.js", "background.js"].map(file =>
   new vm.Script(fs.readFileSync(path.join(root, file), "utf8"), { filename: file })
 );
 
 function launchBackground(stored = {}, alarms = new Map(), now = Date.now) {
   let onRequest;
+  let onResponse;
+  let onRedirect;
+  let onCompleted;
+  let onError;
   let onMessage;
   let onRemoved;
   let onAlarm;
@@ -33,7 +37,11 @@ function launchBackground(stored = {}, alarms = new Map(), now = Date.now) {
       onRemoved: { addListener: listener => { onRemoved = listener; } }
     },
     webRequest: {
-      onBeforeRequest: { addListener: listener => { onRequest = listener; } }
+      onBeforeRequest: { addListener: listener => { onRequest = listener; } },
+      onResponseStarted: { addListener: listener => { onResponse = listener; } },
+      onBeforeRedirect: { addListener: listener => { onRedirect = listener; } },
+      onCompleted: { addListener: listener => { onCompleted = listener; } },
+      onErrorOccurred: { addListener: listener => { onError = listener; } }
     },
     runtime: { onMessage: { addListener: listener => { onMessage = listener; } } }
   };
@@ -45,6 +53,11 @@ function launchBackground(stored = {}, alarms = new Map(), now = Date.now) {
   for (const script of scripts) script.runInContext(context);
 
   return {
+    before: details => onRequest(details),
+    response: details => onResponse(details),
+    redirect: details => onRedirect(details),
+    complete: details => onCompleted(details),
+    error: details => onError(details),
     send: (type, tabId) => onMessage({ type, tabId }),
     close: tabId => onRemoved(tabId),
     fireAlarm: name => {
@@ -116,4 +129,56 @@ test("stops after five minutes even when the background restarts and the alarm i
   assert.equal((await send("getTabData", 2)).stoppedAt, null);
   assert.equal((await send("stopRecording", 2)).totalRequests, 1);
   assert.equal(alarms.size, 0);
+});
+
+
+test("collects response IPs once without changing request counts, including redirects", async () => {
+  const app = launchBackground();
+  const { startedAt } = await app.send("startRecording", 1);
+  const details = { tabId: 1, requestId: "r1", url: "https://api.example.com/", type: "fetch", timeStamp: startedAt };
+  app.before(details);
+  await app.redirect({ ...details, ip: "203.0.113.17" });
+  const next = { ...details, url: "https://cdn.example.net/" };
+  app.before(next);
+  await app.response({ ...next, ip: "2001:0db8::1" });
+  await app.response({ ...next, ip: "2001:db8::1" });
+  const data = await app.send("stopRecording", 1);
+  assert.equal(data.totalRequests, 2);
+  assert.equal(data.domains["example.com"].hosts["api.example.com"].ips["203.0.113.17"], 1);
+  assert.equal(data.domains["example.net"].hosts["cdn.example.net"].ips["2001:db8::1"], 1);
+});
+
+test("omits missing, invalid, proxied, untracked, failed and stopped responses", async () => {
+  let time = 1000;
+  const app = launchBackground({}, new Map(), () => time);
+  await app.send("startRecording", 1);
+  const base = { tabId: 1, url: "https://api.example.com/", type: "fetch", timeStamp: time };
+  for (const [requestId, extra] of Object.entries({ missing: {}, invalid: { ip: "999.1.1.1" }, proxy: { ip: "203.0.113.1", proxyInfo: { type: "socks" } } })) {
+    app.before({ ...base, requestId });
+    await app.response({ ...base, requestId, ...extra });
+  }
+  await app.response({ ...base, requestId: "unknown", ip: "203.0.113.1" });
+  app.before({ ...base, requestId: "failed" });
+  await app.error({ ...base, requestId: "failed" });
+  await app.response({ ...base, requestId: "failed", ip: "203.0.113.1" });
+  app.before({ ...base, requestId: "late" });
+  await app.send("stopRecording", 1);
+  await app.response({ ...base, requestId: "late", ip: "203.0.113.1" });
+  assert.equal((await app.send("getTabData", 1)).domains["example.com"].hosts["api.example.com"].ips, undefined);
+  time++;
+  await app.send("startRecording", 1);
+  await app.response({ ...base, requestId: "late", ip: "203.0.113.1" });
+  assert.equal((await app.send("getTabData", 1)).totalRequests, 0);
+});
+
+test("persists collected IPs across background restarts", async () => {
+  const stored = {};
+  const app = launchBackground(stored);
+  const { startedAt } = await app.send("startRecording", 1);
+  const details = { tabId: 1, requestId: "r", url: "https://api.example.com/", type: "fetch", timeStamp: startedAt };
+  app.before(details);
+  await app.response({ ...details, ip: "203.0.113.17" });
+  await app.send("stopRecording", 1);
+  const data = await launchBackground(stored).send("getTabData", 1);
+  assert.equal(data.domains["example.com"].hosts["api.example.com"].ips["203.0.113.17"], 1);
 });
